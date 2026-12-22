@@ -1,0 +1,13 @@
+<!-- 编译中键输入回归测试，使用真实 Lively 源码与 Windows 隐藏消息窗口。 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0-windows10.0.18362.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../source/src/Lively/Lively.Player.WebView2/DesktopMouseInput.cs" Link="DesktopMouseInput.cs" />
+    <ProjectReference Include="../source/src/Lively/Lively/Lively.csproj" />
+  </ItemGroup>
+</Project>

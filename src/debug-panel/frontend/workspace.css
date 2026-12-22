@@ -1,0 +1,125 @@
+/* 设置与调试工作区，共用周历的深色外框、导航和选中色。 */
+.shell .app-rail button:hover { background-color: #37383a; }
+.shell .app-rail button.active:hover { background-color: #0c5988; }
+.settings-page, .debug-shell {
+  --text: #e3e3e3; --bg: var(--paper); --panel: #1e1f20; --surface: #282a2c;
+  --border: #383a3d; --muted: #acb0b5; --hover: #2c2d30; --active: var(--blue);
+  --nav: clamp(210px, 18vw, 274px);
+  background: transparent; color: var(--text); font: 14px/1.5 "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  padding: 0 14px 14px 0; scrollbar-color: #55575a transparent; scrollbar-width: thin;
+}
+.settings-toolbar, .debug-heading {
+  display: flex; align-items: center; padding: 0 154px 0 30px; border: 0; flex: 0 0 var(--bar);
+}
+.settings-toolbar h1, .debug-heading h1 { font-size: 22px; font-weight: 400; margin: 0; white-space: nowrap; }
+.debug-shell { grid-template: var(--bar) minmax(0,1fr) / var(--nav) minmax(0,1fr); }
+.debug-heading { grid-column: 1/-1; }
+.settings-body { flex: 1; width: 100%; padding: 0; overflow: hidden; }
+.settings-body-split { height: 100%; grid-template-columns: var(--nav) minmax(0,1fr); align-items: stretch; gap: 0; }
+.settings-groups, .top-nav { background: transparent; border: none; padding: 6px 14px; min-height: 0; overflow: auto; }
+.settings-groups button, .top-nav button {
+  display: flex; align-items: center; gap: 16px; padding: 0 18px; background: transparent; color: #c4c7c5;
+  border: none; border-radius: 28px; height: 48px; margin: 0 0 4px; white-space: nowrap; font-weight: 500;
+}
+.settings-groups button:hover, .top-nav button:hover, .workspace .item:hover { background: #303134; }
+.settings-groups button.active, .top-nav button.active, .workspace .item.active, .workspace .config-groups button.active {
+  color: #c2e7ff; background: #004a77;
+}
+:is(.settings-page,.debug-shell) :is(button,input,select,textarea):focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.settings-panels, .workspace { min-height: 0; border-radius: 26px; background: var(--paper); }
+.settings-panels { overflow: auto; padding: 10px clamp(24px,4vw,68px) 36px; }
+.settings-section { max-width: 900px; margin: 0 auto; border-color: var(--line); }
+.settings-section:last-child { border: 0; }
+.settings-section-head { padding: 22px 0 10px; }
+.settings-section-head h2 { font-size: 19px; font-weight: 500; }
+.settings-section-head p, .settings-hint { font-size: 13px; max-width: 72ch; line-height: 1.7; }
+.setting-row { min-height: 66px; padding: 13px 0; }
+.setting-row + .setting-row { border-color: var(--line); }
+.setting-row > label, .setting-row > span { flex-basis: auto; font-weight: 400; }
+.range-control { width: min(62%, 430px); grid-template-columns: minmax(0,1fr) 64px; gap: 18px; }
+.range-control output { padding: 6px 4px; text-align: center; border-radius: 9px; background: var(--surface); color: #dbe6fc; }
+.range-control input[type=range] { cursor: pointer; background: transparent; border: 0; }
+.setting-row input[type=checkbox] {
+  appearance: none; width: 46px; height: 26px; border: 2px solid #8e918f; border-radius: 20px;
+  background: #343539; margin: 0; cursor: pointer; display: flex; align-items: center; transition: background .15s;
+}
+.setting-row input[type=checkbox]::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #bdc1c6; transform: translateX(4px); transition: transform .15s; }
+.setting-row input[type=checkbox]:checked { background: var(--blue); border-color: var(--blue); }
+.setting-row input[type=checkbox]:checked::before { background: #062e6f; transform: translateX(22px) scale(1.25); }
+.settings-toolbar button, .settings-page .preview-button, .settings-page .segmented-control button,
+.workspace .toolbar button, .workspace .subview-tabs button, .workspace .actor-buttons button, .workspace .config-actions button {
+  background: transparent; color: #dce0e4; border: 1px solid #707377; border-radius: 24px; padding: 7px 16px; white-space: nowrap;
+}
+.settings-page .segmented-control button { border-radius: 0; }
+.settings-page .segmented-control button:first-child { border-radius: 20px 0 0 20px; }
+.settings-page .segmented-control button:last-child { border-radius: 0 20px 20px 0; }
+.settings-toolbar button:hover, .setting-actions button:hover:enabled, .workspace button:hover:enabled:not(.active,.primary,.filter-active,.danger-btn) { background-color: #ffffff10; }
+.settings-page .segmented-control button.active, .workspace :is(.actor-buttons,.subview-tabs) button.active,
+.workspace .toolbar button.filter-active { background: #004a77; color: #c2e7ff; border-color: #53738a; font-weight: 500; }
+.settings-page .preview-button { border-color: transparent; color: var(--blue); }
+.workspace { display: flex; flex-direction: column; font-size: 13px; }
+.workspace .toolbar { flex: none; min-height: 68px; padding: 10px 20px; background: transparent; gap: 8px; flex-wrap: wrap; }
+.workspace .toolbar input { min-width: 150px; flex: 1; max-width: 440px; border: 0; border-radius: 28px; background: #282a2c; padding: 11px 20px; }
+.workspace .toolbar input:focus { background: #323438; }
+.workspace .toolbar .spacer { flex: 0; }
+.workspace .toolbar button:first-child, .workspace .config-actions .primary { color: #062e6f; background: var(--blue); border-color: transparent; }
+.workspace .toolbar button:first-child:hover:enabled, .workspace .config-actions .primary:hover:enabled { background: #c1d7fc; }
+.workspace .content { flex: 1; }
+.workspace .two-column { grid-template-columns: clamp(245px,24vw,390px) minmax(0,1fr); }
+.workspace .three-column { grid-template-columns: clamp(140px,13vw,205px) clamp(200px,20vw,325px) minmax(0,1fr); }
+.workspace aside { padding: 10px; border-color: var(--line); }
+.workspace .item, .workspace .config-groups button { padding: 12px 14px; border: 0; border-radius: 15px; overflow-wrap: anywhere; margin-bottom: 3px; background: transparent; }
+.workspace .item.active :is(small,span) { color: #bad5e9; }
+.workspace .panel { padding: 14px 8px; margin: 0 0 10px; border: 0; border-radius: 0; background: transparent; }
+.workspace .panel + .panel { border-top: 1px solid var(--line); }
+.workspace h2 { font-weight: 500; font-size: 17px; overflow-wrap: anywhere; }
+.workspace :is(.status-card,.message,.config-field,.user-card,.model-section,.tool-call-card,pre) { border-radius: 16px; }
+.workspace :is(.status-card,.config-field,.user-card) { padding: 16px; background: var(--panel); border-color: transparent; }
+.workspace .config-field.dirty { border-color: var(--blue); }
+.workspace :is(.meta-grid,.status-grid) { grid-template-columns: repeat(auto-fit,minmax(min(155px,100%),1fr)); }
+.workspace .config-fields, .workspace .config-field { min-width: 0; overflow-wrap: anywhere; }
+.workspace .config-field :is(input:not([type=checkbox]),textarea,select), .settings-page input[type=number] { background: var(--surface); border-radius: 10px; padding: 9px 12px; max-width: 100%; }
+.workspace .config-groups button { border-radius: 24px; padding-block: 9px; }
+.workspace .config-actions, .workspace .config-header, .workspace .trace-title-row { flex-wrap: wrap; }
+.workspace input[type=checkbox] { accent-color: var(--blue); }
+.workspace .user-grid, .workspace .account-row { grid-template-columns: repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+.workspace .config-field-head, .workspace .user-card-header { flex-wrap: wrap; }
+.workspace .config-field-head > div { min-width: 0; }
+@media (max-width: 1050px) {
+  .debug-shell { grid-template: var(--bar) auto minmax(0,1fr) / minmax(0,1fr); padding-left: 14px; }
+  .debug-heading { padding-left: 16px; }
+  .top-nav, .settings-groups { display: flex; gap: 4px; padding: 0 0 10px; overflow-x: auto; }
+  .top-nav button, .settings-groups button { flex: none; width: auto; gap: 8px; height: 39px; margin: 0; padding: 0 14px; }
+  .settings-page { padding-left: 14px; }
+  .settings-toolbar { padding-left: 16px; }
+  .settings-body-split { grid-template: auto minmax(0,1fr) / minmax(0,1fr); }
+}
+@media (max-width: 700px) {
+  .debug-shell, .settings-page { padding: 0 6px 6px; }
+  .debug-heading, .settings-toolbar { padding: 0 128px 0 8px; gap: 4px; }
+  .settings-toolbar h1, .debug-heading h1 { font-size: 17px; }
+  .settings-toolbar button { padding: 6px 10px; }
+  .settings-panels, .workspace { border-radius: 18px; }
+  .settings-panels { padding: 4px 18px 24px; }
+  .setting-row { align-items: stretch; gap: 10px; }
+  .setting-row input[type=checkbox] { align-self: flex-end; }
+  .setting-row:has(input[type=checkbox]) { flex-direction: row; align-items: center; }
+  .setting-actions { justify-content: start; }
+  .range-control { width: 100%; }
+  .workspace .toolbar { padding: 10px; gap: 6px; }
+  .workspace .toolbar button { padding: 6px 10px; }
+  .workspace .content { overflow: auto; }
+  .workspace .two-column { grid-template-columns: minmax(150px,32%) minmax(0,1fr); }
+  .workspace .three-column { grid-template-columns: minmax(105px,32%) minmax(0,1fr); grid-template-rows: minmax(80px,28%) minmax(0,1fr); }
+  .workspace .three-column aside { border-bottom: 1px solid var(--line); }
+  .workspace .three-column section { grid-column: 1/-1; }
+  .workspace .config-body { grid-template-columns: minmax(0,1fr); }
+  .workspace .config-groups { display: flex; overflow: auto; border: 0; }
+  .workspace .config-groups button { flex: none; width: auto; }
+}
+@media (max-width: 500px) {
+  .workspace .two-column { grid-template-columns: 1fr; grid-template-rows: minmax(80px,28%) minmax(0,1fr); }
+  .workspace .two-column aside { border-bottom: 1px solid var(--line); }
+  .settings-toolbar button span { position: absolute; clip-path: inset(50%); }
+  .settings-toolbar button { padding: 9px; }
+}

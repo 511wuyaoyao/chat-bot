@@ -1,0 +1,981 @@
+diff --git a/src/Lively/Lively.Common/Constants.cs b/src/Lively/Lively.Common/Constants.cs
+index 7f2d265..9f979dd 100644
+--- a/src/Lively/Lively.Common/Constants.cs
++++ b/src/Lively/Lively.Common/Constants.cs
+@@ -1,4 +1,5 @@
+-﻿using Lively.Common.Helpers;
++// 定义 Lively 公共路径与常量，允许项目测试版使用独立数据目录。
++using Lively.Common.Helpers;
+ using Lively.Models.Enums;
+ using System;
+ using System.IO;
+@@ -9,7 +10,9 @@ namespace Lively.Common
+     {
+         public static class CommonPaths
+         {
+-            public static string AppDataDir { get; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationType.Name);
++            public static string AppDataDir { get; } = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LIVELY_DATA_DIR"))
++                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationType.Name)
++                : Path.GetFullPath(Environment.GetEnvironmentVariable("LIVELY_DATA_DIR"));
+             public static string LogDir { get; } = Path.Combine(AppDataDir, "logs");
+             public static string LogDirUI { get; } = Path.Combine(AppDataDir, "UI"); //temp use..
+             public static string TempDir { get; } = Path.Combine(AppDataDir, "temp");
+diff --git a/src/Lively/Lively.Common/Helpers/InputUtil.cs b/src/Lively/Lively.Common/Helpers/InputUtil.cs
+index 4f7374b..016aa67 100644
+--- a/src/Lively/Lively.Common/Helpers/InputUtil.cs
++++ b/src/Lively/Lively.Common/Helpers/InputUtil.cs
+@@ -1,4 +1,5 @@
+-﻿using Lively.Common.Helpers.Pinvoke;
++// 将鼠标和键盘输入转换为目标窗口消息，支持中键拖动及有符号鼠标坐标。
++using Lively.Common.Helpers.Pinvoke;
+ using System;
+ using System.Drawing;
+ 
+@@ -8,7 +9,7 @@ namespace Lively.Common.Helpers
+     {
+         static readonly IntPtr MK_LBUTTON = (IntPtr)0x0001;
+         static readonly IntPtr MK_RBUTTON = (IntPtr)0x0002;
+-        static readonly IntPtr MK_MOVE = (IntPtr)0x0020;
++        static readonly IntPtr MK_MBUTTON = (IntPtr)0x0010;
+ 
+         public static bool IsMouseButtonsSwapped { get; } =
+             NativeMethods.GetSystemMetrics((int)NativeMethods.SystemMetric.SM_SWAPBUTTON) != 0;
+@@ -17,7 +18,7 @@ namespace Lively.Common.Helpers
+             ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.LBUTTONDOWN, MK_LBUTTON);
+ 
+         public static void MouseLeftButtonUp(IntPtr hwnd, int x, int y) =>
+-            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.LBUTTONUP, MK_LBUTTON);
++            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.LBUTTONUP, IntPtr.Zero);
+ 
+         public static void MouseRightButtonDown(IntPtr hwnd, int x, int y) =>
+             ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.RBUTTONDOWN, MK_RBUTTON);
+@@ -26,7 +27,19 @@ namespace Lively.Common.Helpers
+             ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.RBUTTONUP, MK_RBUTTON);
+ 
+         public static void MouseMove(IntPtr hwnd, int x, int y) =>
+-            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.MOUSEMOVE, MK_MOVE);
++            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.MOUSEMOVE, IntPtr.Zero);
++
++        public static void MouseMoveWithLeftButton(IntPtr hwnd, int x, int y) =>
++            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.MOUSEMOVE, MK_LBUTTON);
++
++        public static void MouseMiddleButtonDown(IntPtr hwnd, int x, int y) =>
++            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.MBUTTONDOWN, MK_MBUTTON);
++
++        public static void MouseMiddleButtonUp(IntPtr hwnd, int x, int y) =>
++            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.MBUTTONUP, IntPtr.Zero);
++
++        public static void MouseMoveWithMiddleButton(IntPtr hwnd, int x, int y) =>
++            ForwardMessageMouse(hwnd, x, y, (int)NativeMethods.WM.MOUSEMOVE, MK_MBUTTON);
+ 
+         /// <summary>
+         /// Forward mouse input to the active/inactive window.
+@@ -40,9 +53,8 @@ namespace Lively.Common.Helpers
+         {
+             // The low-order word specifies the x-coordinate of the cursor, the high-order word specifies the y-coordinate of the cursor.
+             // Ref: https://docs.microsoft.com/en-us/windows/win32/inputdev/wm-mousemove
+-            uint lParam = Convert.ToUInt32(y);
+-            lParam <<= 16;
+-            lParam |= Convert.ToUInt32(x);
++            // 两个有符号 16 位坐标分别打包，允许拖动到窗口外或负坐标显示器。
++            uint lParam = unchecked((uint)(ushort)x | ((uint)(ushort)y << 16));
+             NativeMethods.PostMessageW(hwnd, msg, wParam, (UIntPtr)lParam);
+         }
+ 
+diff --git a/src/Lively/Lively.Player.WebView2/DesktopKeyboardBridge.js b/src/Lively/Lively.Player.WebView2/DesktopKeyboardBridge.js
+new file mode 100644
+index 0000000..c86a8a0
+--- /dev/null
++++ b/src/Lively/Lively.Player.WebView2/DesktopKeyboardBridge.js
+@@ -0,0 +1,42 @@
++// 根据真实点击和编辑焦点请求桌面宿主接入键盘，不自动抢焦点。
++(() => {
++  let editing = false;
++  let gestureUntil = 0;
++  let blurTimer;
++  const editable = (element) => {
++    if (!(element instanceof HTMLElement)) return false;
++    if (element instanceof HTMLTextAreaElement) return !element.disabled && !element.readOnly;
++    if (element instanceof HTMLInputElement) {
++      return !element.disabled && !element.readOnly &&
++        ["text", "search", "url", "tel", "email", "password", "number", "date", "time", "datetime-local"].includes(element.type);
++    }
++    return element.isContentEditable;
++  };
++  const sync = () => {
++    const next = editable(document.activeElement);
++    if (next === editing || (next && !editing && performance.now() > gestureUntil)) return;
++    editing = next;
++    chrome.webview.postMessage({ kind: "lively-keyboard-focus", editing });
++  };
++  document.addEventListener("pointerdown", (event) => {
++    if (!event.isTrusted || event.button !== 0) return;
++    if (!editable(event.target)) return;
++    gestureUntil = performance.now() + 1000;
++    if (document.activeElement === event.target || document.activeElement.contains(event.target)) queueMicrotask(sync);
++  }, true);
++  document.addEventListener("focusin", () => {
++    clearTimeout(blurTimer);
++    sync();
++  }, true);
++  // 浏览器会在两个焦点事件之间执行微任务，等本次焦点切换结束再判断。
++  document.addEventListener("focusout", () => {
++    clearTimeout(blurTimer);
++    blurTimer = setTimeout(sync, 0);
++  }, true);
++  document.addEventListener("keydown", (event) => {
++    if (editing && event.key === "Escape" && !event.isComposing) document.activeElement.blur();
++  }, true);
++  window.addEventListener("pagehide", () => {
++    if (editing) chrome.webview.postMessage({ kind: "lively-keyboard-focus", editing: false });
++  });
++})();
+diff --git a/src/Lively/Lively.Player.WebView2/DesktopKeyboardFocus.cs b/src/Lively/Lively.Player.WebView2/DesktopKeyboardFocus.cs
+new file mode 100644
+index 0000000..9313984
+--- /dev/null
++++ b/src/Lively/Lively.Player.WebView2/DesktopKeyboardFocus.cs
+@@ -0,0 +1,113 @@
++// 仅编辑网页输入框时临时接入原生键盘焦点，结束编辑后归还桌面。
++using Lively.Common.Helpers.Pinvoke;
++using Microsoft.Web.WebView2.Core;
++using System;
++using System.Runtime.InteropServices;
++using System.Text;
++
++namespace Lively.Player.WebView2
++{
++    internal sealed class DesktopKeyboardFocus : IDisposable
++    {
++        private const string EditingProperty = "Lively.DesktopKeyboardEditing";
++        private readonly CoreWebView2Controller controller;
++        private readonly IntPtr owner;
++        private readonly Action<Exception> report;
++        private uint attachedThread;
++        private IntPtr previousFocus;
++        internal bool IsEditing { get; private set; }
++
++        internal DesktopKeyboardFocus(CoreWebView2Controller controller, IntPtr owner, Action<Exception> report)
++        {
++            this.controller = controller;
++            this.owner = owner;
++            this.report = report;
++        }
++
++        internal bool OwnsForeground
++        {
++            get
++            {
++                var info = new GuiThreadInfo { Size = Marshal.SizeOf(typeof(GuiThreadInfo)) };
++                return IsDesktopForeground() && GetGUIThreadInfo(0, ref info)
++                    && (info.Focus == owner || IsChild(owner, info.Focus));
++            }
++        }
++
++        private static bool IsDesktopForeground()
++        {
++            var name = new StringBuilder(256);
++            NativeMethods.GetClassName(NativeMethods.GetForegroundWindow(), name, name.Capacity);
++            return name.ToString() == "Progman" || name.ToString() == "WorkerW";
++        }
++
++        internal void Begin()
++        {
++            if (IsEditing || !IsDesktopForeground()) return;
++            try
++            {
++                var info = new GuiThreadInfo { Size = Marshal.SizeOf(typeof(GuiThreadInfo)) };
++                if (GetGUIThreadInfo(0, ref info)) previousFocus = info.Focus;
++                uint foregroundThread = (uint)NativeMethods.GetWindowThreadProcessId(NativeMethods.GetForegroundWindow(), out int _);
++                // 焦点必须留在同一输入队列内，编辑结束前不能提前解除连接。
++                if (foregroundThread != GetCurrentThreadId())
++                {
++                    if (!AttachThreadInput(GetCurrentThreadId(), foregroundThread, true))
++                        throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
++                    attachedThread = foregroundThread;
++                }
++                controller.MoveFocus(CoreWebView2MoveFocusReason.Programmatic);
++                if (!OwnsForeground) throw new InvalidOperationException("WebView2 did not acquire desktop keyboard focus.");
++                if (!SetProp(owner, EditingProperty, new IntPtr(1)))
++                    throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
++                IsEditing = true;
++            }
++            catch (Exception ex) { End(); report(ex); }
++        }
++
++        internal void End()
++        {
++            IsEditing = false;
++            RemoveProp(owner, EditingProperty);
++            try
++            {
++                // 切换到其他应用后不夺回焦点。
++                if (OwnsForeground && NativeMethods.IsWindow(previousFocus)) NativeMethods.SetFocus(previousFocus);
++            }
++            finally
++            {
++                if (attachedThread != 0) AttachThreadInput(GetCurrentThreadId(), attachedThread, false);
++                attachedThread = 0;
++                previousFocus = IntPtr.Zero;
++            }
++        }
++
++        public void Dispose() => End();
++
++        [StructLayout(LayoutKind.Sequential)]
++        private struct GuiThreadInfo
++        {
++            internal int Size;
++            internal uint Flags;
++            internal IntPtr Active, Focus, Capture, MenuOwner, MoveSize, Caret;
++            internal int Left, Top, Right, Bottom;
++        }
++
++        [DllImport("user32.dll", SetLastError = true)]
++        [return: MarshalAs(UnmanagedType.Bool)]
++        private static extern bool AttachThreadInput(uint source, uint target, bool attach);
++        [DllImport("kernel32.dll")]
++        private static extern uint GetCurrentThreadId();
++        [DllImport("user32.dll")]
++        [return: MarshalAs(UnmanagedType.Bool)]
++        private static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
++        [DllImport("user32.dll")]
++        [return: MarshalAs(UnmanagedType.Bool)]
++        private static extern bool IsChild(IntPtr parent, IntPtr child);
++        [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
++        [return: MarshalAs(UnmanagedType.Bool)]
++        private static extern bool SetProp(IntPtr window, string name, IntPtr value);
++        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
++        private static extern IntPtr RemoveProp(IntPtr window, string name);
++    }
++}
+diff --git a/src/Lively/Lively.Player.WebView2/DesktopMouseInput.cs b/src/Lively/Lively.Player.WebView2/DesktopMouseInput.cs
+new file mode 100644
+index 0000000..7128595
+--- /dev/null
++++ b/src/Lively/Lively.Player.WebView2/DesktopMouseInput.cs
+@@ -0,0 +1,113 @@
++// 有序派发桌面鼠标消息；合并积压移动，保留按钮边沿与双击状态。
++using System;
++using System.Collections.Generic;
++using System.Drawing;
++using System.Threading.Tasks;
++
++namespace Lively.Player.WebView2
++{
++    internal sealed class DesktopMouseInput
++    {
++        private readonly List<(int Message, Point Point, float Delta)> queue = new List<(int, Point, float)>();
++        private readonly Func<object, Task> send;
++        private readonly Func<Point, PointF> convert;
++        private readonly Action<Exception> report;
++        private readonly Func<int> clock;
++        private readonly int doubleClickTime;
++        private readonly Size doubleClickSize;
++        private bool dispatching, disposed;
++        private int lastDownTime, lastDownButton, clickCount;
++        private Point lastDownPoint;
++        internal int Buttons { get; private set; }
++        internal bool IsInside { get; private set; }
++
++        internal DesktopMouseInput(Func<object, Task> send, Func<Point, PointF> convert,
++            Action<Exception> report, int doubleClickTime, Size doubleClickSize, Func<int> clock = null)
++        {
++            this.send = send;
++            this.convert = convert;
++            this.report = report;
++            this.doubleClickTime = doubleClickTime;
++            this.doubleClickSize = doubleClickSize;
++            this.clock = clock ?? (() => Environment.TickCount);
++        }
++
++        internal void Enqueue(int message, Point point)
++        {
++            if (disposed) return;
++            if (message == 0x200 && queue.Count > 0 && queue[queue.Count - 1].Message == 0x200)
++                queue[queue.Count - 1] = (message, point, 0);
++            else queue.Add((message, point, 0));
++            if (!dispatching) _ = Drain();
++        }
++
++        internal void EnqueueWheel(Point point, float delta, bool horizontal)
++        {
++            if (disposed || delta == 0) return;
++            queue.Add((horizontal ? 0x8002 : 0x8001, point, delta));
++            if (!dispatching) _ = Drain();
++        }
++
++        internal void Leave()
++        {
++            if (IsInside && Buttons == 0) Enqueue(0x200, new Point(-1, -1));
++        }
++
++        internal void Dispose() { disposed = true; queue.Clear(); }
++
++        private async Task Drain()
++        {
++            dispatching = true;
++            try
++            {
++                while (!disposed && queue.Count > 0)
++                {
++                    var next = queue[0];
++                    queue.RemoveAt(0);
++                    bool down = next.Message == 0x201 || next.Message == 0x207;
++                    bool up = next.Message == 0x202 || next.Message == 0x208;
++                    int button = next.Message == 0x207 || next.Message == 0x208 ? 4 : 1;
++                    if (down)
++                    {
++                        int now = clock();
++                        bool twice = lastDownButton == button && clickCount == 1 &&
++                            unchecked((uint)(now - lastDownTime)) <= doubleClickTime &&
++                            Math.Abs(next.Point.X - lastDownPoint.X) <= doubleClickSize.Width / 2 &&
++                            Math.Abs(next.Point.Y - lastDownPoint.Y) <= doubleClickSize.Height / 2;
++                        clickCount = twice ? 2 : 1;
++                        lastDownTime = now;
++                        lastDownPoint = next.Point;
++                        lastDownButton = button;
++                        Buttons |= button;
++                    }
++                    if (up) Buttons &= ~button;
++                    var point = convert(next.Point);
++                    IsInside = next.Point.X >= 0 && next.Point.Y >= 0;
++                    if (next.Message == 0x8001 || next.Message == 0x8002)
++                    {
++                        await send(new
++                        {
++                            type = "mouseWheel", x = point.X, y = point.Y,
++                            deltaX = next.Message == 0x8002 ? next.Delta : 0f,
++                            deltaY = next.Message == 0x8001 ? -next.Delta : 0f,
++                            buttons = Buttons, pointerType = "mouse"
++                        });
++                        continue;
++                    }
++                    await send(new
++                    {
++                        type = down ? "mousePressed" : up ? "mouseReleased" : "mouseMoved",
++                        x = point.X, y = point.Y,
++                        button = down || up ? button == 4 ? "middle" : "left"
++                            : (Buttons & 1) != 0 ? "left" : (Buttons & 4) != 0 ? "middle" : "none",
++                        buttons = Buttons,
++                        clickCount = down || up ? clickCount : 0,
++                        pointerType = "mouse"
++                    });
++                }
++            }
++            catch (Exception ex) { queue.Clear(); Buttons = 0; report(ex); }
++            finally { dispatching = false; }
++        }
++    }
++}
+diff --git a/src/Lively/Lively.Player.WebView2/Form1.cs b/src/Lively/Lively.Player.WebView2/Form1.cs
+index 02224c9..4a1c798 100644
+--- a/src/Lively/Lively.Player.WebView2/Form1.cs
++++ b/src/Lively/Lively.Player.WebView2/Form1.cs
+@@ -1,4 +1,5 @@
+-﻿using CommandLine;
++﻿// 承载原框架 WebView2 壁纸，鼠标经协议派发以隔离桌面的原生离开跟踪。
++using CommandLine;
+ using Lively.Common;
+ using Lively.Common.Extensions;
+ using Lively.Common.Helpers;
+@@ -10,6 +11,7 @@ using Lively.Models.Message;
+ using Lively.Player.WebView2.Extensions.WebView2;
+ using Microsoft.Web.WebView2.Core;
+ using Newtonsoft.Json;
++using Newtonsoft.Json.Linq;
+ using System;
+ using System.Collections.Generic;
+ using System.Diagnostics;
+@@ -30,6 +32,15 @@ namespace Lively.Player.WebView2
+         private bool isPaused = false;
+         private bool isVideoStream = false;
+         private int cefD3DRenderingSubProcessId;
++        private DesktopMouseInput desktopMouse;
++        private DesktopKeyboardFocus desktopKeyboard;
++        private readonly Timer hoverTimer = new Timer { Interval = 100 };
++        private float cssPerClientPixel = 1;
++        private float cssPerClientPixelY = 1;
++        private bool mouseScaleRefreshing;
++        private int lastMouseScaleCheck;
++        private string lastMouseScaleState;
++        private int viewportRevision;
+ 
+         private bool initializedServices = false; //delay API init till loaded page
+         private IAudioVisualizerService visualizerService;
+@@ -119,6 +130,90 @@ namespace Lively.Player.WebView2
+             }
+         }
+ 
++        protected override void WndProc(ref Message message)
++        {
++            if (desktopMouse != null && (message.Msg == 0x8001 || message.Msg == 0x8002))
++            {
++                long packed = message.LParam.ToInt64();
++                int lines = SystemInformation.MouseWheelScrollLines;
++                float pixels = lines < 0 ? webView.ClientSize.Height * cssPerClientPixel : lines * 16f;
++                desktopMouse.EnqueueWheel(new Point(unchecked((short)packed), unchecked((short)(packed >> 16))),
++                    unchecked((short)message.WParam.ToInt64()) / 120f * pixels, message.Msg == 0x8002);
++                message.Result = IntPtr.Zero;
++                return;
++            }
++            if (desktopMouse != null && (message.Msg == 0x200 || message.Msg == 0x201 ||
++                message.Msg == 0x202 || message.Msg == 0x207 || message.Msg == 0x208))
++            {
++                long packed = message.LParam.ToInt64();
++                desktopMouse.Enqueue(message.Msg, new Point(unchecked((short)packed), unchecked((short)(packed >> 16))));
++                message.Result = IntPtr.Zero;
++                return;
++            }
++            base.WndProc(ref message);
++        }
++
++        private async void RefreshMouseScale(object sender, EventArgs e)
++        {
++            if (mouseScaleRefreshing || webView?.CoreWebView2 == null || IsDisposed) return;
++            mouseScaleRefreshing = true;
++            var clientBefore = webView.ClientSize;
++            int revision = ++viewportRevision;
++            try
++            {
++                var metrics = JObject.Parse(await webView.CoreWebView2.ExecuteScriptAsync(
++                    "({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})"));
++                double width = (double)metrics["width"], height = (double)metrics["height"];
++                // 禁止把旧网页视口与异步读取期间已经改变的客户区尺寸配成一个比例。
++                if (revision != viewportRevision || clientBefore != webView.ClientSize ||
++                    width <= 0 || height <= 0 || clientBefore.Width <= 0 || clientBefore.Height <= 0) return;
++                cssPerClientPixel = (float)(width / clientBefore.Width);
++                cssPerClientPixelY = (float)(height / clientBefore.Height);
++                string state = $"client={clientBefore.Width}x{clientBefore.Height}; css={width}x{height}; dpr={metrics["dpr"]}; scale={cssPerClientPixel},{cssPerClientPixelY}";
++                if (state != lastMouseScaleState)
++                {
++                    lastMouseScaleState = state;
++                    ("Mouse coordinate mapping: " + state).SendLog(SendToParent);
++                }
++            }
++            catch (Exception ex) { if (!IsDisposed) ex.SendError(SendToParent); }
++            finally { mouseScaleRefreshing = false; }
++        }
++
++        private void CheckDesktopHover(object sender, EventArgs e)
++        {
++            // 远程连接、显示器缩放及重挂桌面窗口不一定触发 WinForms 的尺寸事件。
++            if (unchecked((uint)(Environment.TickCount - lastMouseScaleCheck)) >= 1000)
++            {
++                lastMouseScaleCheck = Environment.TickCount;
++                RefreshMouseScale(this, EventArgs.Empty);
++            }
++            if (desktopKeyboard?.IsEditing == true)
++            {
++                if (desktopKeyboard.OwnsForeground) return;
++                desktopKeyboard.End();
++                _ = webView.CoreWebView2.ExecuteScriptAsync("document.activeElement?.blur()");
++            }
++            if (desktopMouse == null || !desktopMouse.IsInside || desktopMouse.Buttons != 0) return;
++            var name = new StringBuilder(256);
++            NativeMethods.GetClassName(NativeMethods.GetForegroundWindow(), name, name.Capacity);
++            if (name.ToString() != "Progman" && name.ToString() != "WorkerW") desktopMouse.Leave();
++        }
++
++        private void DesktopKeyboardMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
++        {
++            try
++            {
++                if (!string.Equals(e.Source, webView.CoreWebView2.Source, StringComparison.Ordinal)) return;
++                var data = JObject.Parse(e.WebMessageAsJson);
++                if ((string)data["kind"] != "lively-keyboard-focus") return;
++                if (data["editing"]?.Type != JTokenType.Boolean) return;
++                if ((bool)data["editing"]) desktopKeyboard?.Begin();
++                else desktopKeyboard?.End();
++            }
++            catch (Exception ex) { ex.SendError(SendToParent); }
++        }
++
+         private void HandleParseError(IEnumerable<Error> errs)
+         {
+             if (errs != null)
+@@ -147,6 +242,17 @@ namespace Lively.Player.WebView2
+             $"Setting UserData path: {startArgs.UserDataPath}".SendLog(SendToParent);
+             var env = await CoreWebView2Environment.CreateAsync(null, startArgs.UserDataPath, options);
+             await webView.EnsureCoreWebView2Async(env);
++            var controllerField = typeof(WebView).GetField("_coreWebView2Controller", BindingFlags.Instance | BindingFlags.NonPublic);
++            if (controllerField?.GetValue(webView) is CoreWebView2Controller keyboardController)
++            {
++                desktopKeyboard = new DesktopKeyboardFocus(keyboardController, Handle, error => error.SendError(SendToParent));
++                webView.CoreWebView2.WebMessageReceived += DesktopKeyboardMessage;
++                webView.CoreWebView2.NavigationStarting += (sender, args) => desktopKeyboard.End();
++                using (var bridge = Assembly.GetExecutingAssembly().GetManifestResourceStream("Lively.Player.WebView2.DesktopKeyboardBridge.js"))
++                using (var reader = new StreamReader(bridge, Encoding.UTF8))
++                    await webView.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(reader.ReadToEnd());
++            }
++            else "WebView2 keyboard controller not available.".SendError(SendToParent);
+ 
+             // Defaults
+             webView.CoreWebView2.IsMuted = startArgs.Volume == 0;
+@@ -253,6 +359,16 @@ namespace Lively.Player.WebView2
+             }
+             this.Controls.Add(webView);
+             webView.Dock = DockStyle.Fill;
++            desktopMouse = new DesktopMouseInput(
++                data => webView.CoreWebView2.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", JsonConvert.SerializeObject(data)),
++                point => new PointF(point.X * cssPerClientPixel, point.Y * cssPerClientPixelY),
++                error => error.SendError(SendToParent), SystemInformation.DoubleClickTime, SystemInformation.DoubleClickSize);
++            webView.SizeChanged += RefreshMouseScale;
++            webView.ZoomFactorChanged += RefreshMouseScale;
++            webView.NavigationCompleted += (sender, args) => RefreshMouseScale(sender, EventArgs.Empty);
++            RefreshMouseScale(this, EventArgs.Empty);
++            hoverTimer.Tick += CheckDesktopHover;
++            hoverTimer.Start();
+ 
+             // Make sure to do this after WebView control is attached to form to avoid issues.
+             SendToParent(new LivelyMessageHwnd() {
+@@ -489,19 +605,15 @@ namespace Lively.Player.WebView2
+             switch (obj.Type)
+             {
+                 case MessageType.cmd_reload:
+-                    // ConnectionAborted issue.
+-                    //try
+-                    //{
+-                    //    webView?.Reload();
+-                    //}
+-                    //catch (Exception ie)
+-                    //{
+-                    //    WriteToParent(new LivelyMessageConsole()
+-                    //    {
+-                    //        Category = ConsoleMessageType.error,
+-                    //        Message = $"Reload failed: {ie.Message}"
+-                    //    });
+-                    //}
++                    try
++                    {
++                        webView?.Reload();
++                        "Wallpaper reload requested.".SendLog(SendToParent);
++                    }
++                    catch (Exception error)
++                    {
++                        error.SendError(SendToParent, "Wallpaper reload failed");
++                    }
+                     break;
+                 case MessageType.cmd_suspend:
+                     await HandleSuspend();
+@@ -631,6 +743,10 @@ namespace Lively.Player.WebView2
+ 
+         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
+         {
++            hoverTimer.Stop();
++            hoverTimer.Dispose();
++            desktopMouse?.Dispose();
++            desktopKeyboard?.Dispose();
+             visualizerService?.Dispose();
+             hardwareUsageService?.Stop();
+             nowPlayingService?.Stop();
+diff --git a/src/Lively/Lively.Player.WebView2/Lively.Player.WebView2.Desktop.csproj b/src/Lively/Lively.Player.WebView2/Lively.Player.WebView2.Desktop.csproj
+deleted file mode 100644
+index e69de29..0000000
+diff --git a/src/Lively/Lively.Player.WebView2/Lively.Player.WebView2.csproj b/src/Lively/Lively.Player.WebView2/Lively.Player.WebView2.csproj
+index a2199bb..ac0b913 100644
+--- a/src/Lively/Lively.Player.WebView2/Lively.Player.WebView2.csproj
++++ b/src/Lively/Lively.Player.WebView2/Lively.Player.WebView2.csproj
+@@ -72,6 +72,8 @@
+   </ItemGroup>
+   <ItemGroup>
+     <Compile Include="Extensions\WebView2\CoreWebView2Extensions.cs" />
++    <Compile Include="DesktopMouseInput.cs" />
++    <Compile Include="DesktopKeyboardFocus.cs" />
+     <Compile Include="Extensions\WebView2\DevToolsExtensions.cs" />
+     <Compile Include="Form1.cs">
+       <SubType>Form</SubType>
+@@ -85,6 +87,9 @@
+     <EmbeddedResource Include="Form1.resx">
+       <DependentUpon>Form1.cs</DependentUpon>
+     </EmbeddedResource>
++    <EmbeddedResource Include="DesktopKeyboardBridge.js">
++      <LogicalName>Lively.Player.WebView2.DesktopKeyboardBridge.js</LogicalName>
++    </EmbeddedResource>
+     <EmbeddedResource Include="Properties\Resources.resx">
+       <Generator>ResXFileCodeGenerator</Generator>
+       <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+@@ -134,4 +139,4 @@
+     <Content Include="appicon.ico" />
+   </ItemGroup>
+   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+-</Project>
+\ No newline at end of file
++</Project>
+diff --git a/src/Lively/Lively/Core/WinDesktopCore.cs b/src/Lively/Lively/Core/WinDesktopCore.cs
+index a56d64c..2a7ba1b 100644
+--- a/src/Lively/Lively/Core/WinDesktopCore.cs
++++ b/src/Lively/Lively/Core/WinDesktopCore.cs
+@@ -1,4 +1,5 @@
+-﻿using Lively.Common;
++// 管理 Windows 桌面壁纸窗口与输入转发，中键手势始终由按下时的窗口接收。
++using Lively.Common;
+ using Lively.Common.Com;
+ using Lively.Common.Exceptions;
+ using Lively.Common.Extensions;
+@@ -37,6 +38,8 @@ namespace Lively.Core
+         private static readonly NLog.Logger Logger = NLog.LogManager.GetCurrentClassLogger();
+         private readonly SemaphoreSlim semaphoreSlimWallpaperLoadingLock = new(1, 1);
+         private readonly List<IWallpaper> wallpapers = new(2);
++        private readonly HashSet<IntPtr> middleMouseTargets = [];
++        private readonly HashSet<IntPtr> leftMouseTargets = [];
+         public ReadOnlyCollection<IWallpaper> Wallpapers => wallpapers.AsReadOnly();
+         private IntPtr workerW, progman, shellDLL_DefView, original_WorkerW;
+         public IntPtr DesktopWorkerW => workerW;
+@@ -112,6 +115,7 @@ namespace Lively.Core
+             this.rawInput.MouseMoveRaw += RawInput_MouseMoveRaw;
+             this.rawInput.MouseDownRaw += RawInput_MouseDownRaw;
+             this.rawInput.MouseUpRaw += RawInput_MouseUpRaw;
++            this.rawInput.MouseWheelRaw += RawInput_MouseWheelRaw;
+             this.rawInput.KeyboardClickRaw += RawInput_KeyboardClickRaw;
+             this.screensaverIdleTimer.Elapsed += ScreensaverIdleTimer_Elapsed;
+ 
+@@ -1156,12 +1160,24 @@ namespace Lively.Core
+ 
+         private void RawInput_MouseMoveRaw(object sender, MouseRawArgs e)
+         {
++            // 已开始的左键手势不受后续焦点变化影响。
++            if (leftMouseTargets.Count != 0)
++            {
++                try { ForwardMouseToTargets(leftMouseTargets, e.X, e.Y, InputUtil.MouseMoveWithLeftButton); }
++                catch (Exception ex) { Logger.Error(ex); }
++                return;
++            }
+             // Don't forward when not on desktop unless configured.
+             if (userSettings.Settings.InputForward == InputForwardMode.off || !IsDesktop() && !userSettings.Settings.MouseInputMovAlways)
+                 return;
+ 
+             try
+             {
++                if (middleMouseTargets.Count != 0)
++                {
++                    ForwardMiddleMouseToTargets(e.X, e.Y, InputUtil.MouseMoveWithMiddleButton);
++                    return;
++                }
+                 ForwardMouseToWallpapers(e.X, e.Y, InputUtil.MouseMove);
+             }
+             catch (Exception ex)
+@@ -1181,11 +1197,26 @@ namespace Lively.Core
+                 {
+                     case RawInputMouseBtn.left:
+                         if (!InputUtil.IsMouseButtonsSwapped)
+-                            ForwardMouseToWallpapers(e.X, e.Y, InputUtil.MouseLeftButtonDown);
++                            ForwardMouseToWallpapers(e.X, e.Y, (handle, x, y) =>
++                            {
++                                InputUtil.MouseLeftButtonDown(handle, x, y);
++                                leftMouseTargets.Add(handle);
++                            });
+                         break;
+                     case RawInputMouseBtn.right:
+                         if (InputUtil.IsMouseButtonsSwapped)
+-                            ForwardMouseToWallpapers(e.X, e.Y, InputUtil.MouseLeftButtonDown);
++                            ForwardMouseToWallpapers(e.X, e.Y, (handle, x, y) =>
++                            {
++                                InputUtil.MouseLeftButtonDown(handle, x, y);
++                                leftMouseTargets.Add(handle);
++                            });
++                        break;
++                    case RawInputMouseBtn.middle:
++                        ForwardMouseToWallpapers(e.X, e.Y, (handle, x, y) =>
++                        {
++                            InputUtil.MouseMiddleButtonDown(handle, x, y);
++                            middleMouseTargets.Add(handle);
++                        });
+                         break;
+                 }
+             }
+@@ -1197,6 +1228,33 @@ namespace Lively.Core
+ 
+         private void RawInput_MouseUpRaw(object sender, MouseClickRawArgs e)
+         {
++            if (leftMouseTargets.Count != 0 &&
++                (e.Button == RawInputMouseBtn.left && !InputUtil.IsMouseButtonsSwapped ||
++                 e.Button == RawInputMouseBtn.right && InputUtil.IsMouseButtonsSwapped))
++            {
++                try { ForwardMouseToTargets(leftMouseTargets, e.X, e.Y, InputUtil.MouseLeftButtonUp); }
++                catch (Exception ex) { Logger.Error(ex); }
++                finally { leftMouseTargets.Clear(); }
++                return;
++            }
++            // 中键松开必须回到原窗口，即使焦点、显示器或输入设置已经改变。
++            if (e.Button == RawInputMouseBtn.middle)
++            {
++                try
++                {
++                    ForwardMiddleMouseToTargets(e.X, e.Y, InputUtil.MouseMiddleButtonUp);
++                }
++                catch (Exception ex)
++                {
++                    Logger.Error(ex);
++                }
++                finally
++                {
++                    middleMouseTargets.Clear();
++                }
++                return;
++            }
++
+             if (userSettings.Settings.InputForward == InputForwardMode.off || !IsDesktop())
+                 return;
+ 
+@@ -1220,10 +1278,45 @@ namespace Lively.Core
+             }
+         }
+ 
++        private void ForwardMiddleMouseToTargets(int x, int y, Action<IntPtr, int, int> forwardAction)
++            => ForwardMouseToTargets(middleMouseTargets, x, y, forwardAction);
++
++        private void ForwardMouseToTargets(HashSet<IntPtr> targets, int x, int y, Action<IntPtr, int, int> forwardAction)
++        {
++            foreach (var handle in targets)
++            {
++                var point = new NativeMethods.POINT { X = x, Y = y };
++                var inputHandle = wallpapers?.OfType<Lively.Core.Wallpapers.WebWebView2>()
++                    .FirstOrDefault(wallpaper => wallpaper.Handle == handle)?.InputHandle ?? handle;
++                if (NativeMethods.IsWindow(handle) && NativeMethods.IsWindow(inputHandle)
++                    && NativeMethods.ScreenToClient(inputHandle, ref point))
++                    forwardAction(handle, point.X, point.Y);
++            }
++        }
++
++        private void RawInput_MouseWheelRaw(object sender, MouseWheelRawArgs e)
++        {
++            if (userSettings.Settings.InputForward == InputForwardMode.off || !IsDesktop()) return;
++            // 原生编辑时系统已向有焦点的 WebView2 派发滚轮，不能再次转发。
++            if (IsDesktopKeyboardFocus()) return;
++            try
++            {
++                ForwardMouseToWallpapers(e.X, e.Y, (handle, x, y) =>
++                {
++                    // 私有消息使用客户区坐标，不冒充要求屏幕坐标的 WM_MOUSEWHEEL。
++                    if (Wallpapers.Any(w => w is Lively.Core.Wallpapers.WebWebView2 && w.Handle == handle))
++                        InputUtil.ForwardMessageMouse(handle, x, y, e.Horizontal ? 0x8002 : 0x8001, new IntPtr(e.Delta));
++                });
++            }
++            catch (Exception ex) { Logger.Error(ex); }
++        }
++
+         private void RawInput_KeyboardClickRaw(object sender, KeyboardClickRawArgs e)
+         {
+             try
+             {
++                // 原生编辑会直接收到系统键盘与输入法消息，禁止再次转发造成双输入。
++                if (IsDesktopKeyboardFocus()) return;
+                 // Don't forward when not on desktop.
+                 if (userSettings.Settings.InputForward != InputForwardMode.mousekeyboard || !IsDesktop())
+                     return;
+@@ -1264,7 +1357,16 @@ namespace Lively.Core
+                 if (wallpaper.Category.IsDeviceInputAllowed() &&
+                     (wallpaper.Screen.Equals(display) || userSettings.Settings.WallpaperArrangement == WallpaperArrangement.span))
+                 {
+-                    forwardAction(wallpaper.InputHandle, pos.X, pos.Y);
++                    // 仅 WebView2 鼠标改走宿主；键盘仍使用 Chromium 输入窗口。
++                    if (wallpaper is Lively.Core.Wallpapers.WebWebView2)
++                    {
++                        var client = new NativeMethods.POINT { X = x, Y = y };
++                        // 浏览器内容窗口可能相对播放器外层窗口偏移，协议坐标必须以内容区为原点。
++                        if (NativeMethods.ScreenToClient(wallpaper.InputHandle, ref client))
++                            forwardAction(wallpaper.Handle, client.X, client.Y);
++                    }
++                    else
++                        forwardAction(wallpaper.InputHandle, pos.X, pos.Y);
+                 }
+             }
+         }
+@@ -1352,9 +1454,20 @@ namespace Lively.Core
+         private bool IsDesktop()
+         {
+             IntPtr hWnd = NativeMethods.GetForegroundWindow();
+-            return (IntPtr.Equals(hWnd, original_WorkerW) || IntPtr.Equals(hWnd, progman));
++            return (IntPtr.Equals(hWnd, original_WorkerW) || IntPtr.Equals(hWnd, progman) || IsDesktopKeyboardFocus());
+         }
+ 
++        private bool IsDesktopKeyboardFocus()
++        {
++            var handle = NativeMethods.GetForegroundWindow();
++            if (handle != original_WorkerW && handle != progman) return false;
++            return Wallpapers.Any(wallpaper => wallpaper is Lively.Core.Wallpapers.WebWebView2
++                && GetProp(wallpaper.Handle, "Lively.DesktopKeyboardEditing") != IntPtr.Zero);
++        }
++
++        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
++        private static extern IntPtr GetProp(IntPtr window, string name);
++
+         private static int GetTaskbarExplorerPid()
+         {
+             _ = NativeMethods.GetWindowThreadProcessId(NativeMethods.FindWindow("Shell_TrayWnd", null), out int pid);
+diff --git a/src/Lively/Lively/Helpers/WindowsStartup.cs b/src/Lively/Lively/Helpers/WindowsStartup.cs
+index 46326b3..c502b83 100644
+--- a/src/Lively/Lively/Helpers/WindowsStartup.cs
++++ b/src/Lively/Lively/Helpers/WindowsStartup.cs
+@@ -1,4 +1,5 @@
+-﻿using Lively.Common.Helpers;
++// 管理 Windows 开机启动，独立数据目录模式不修改系统启动配置。
++using Lively.Common.Helpers;
+ using System;
+ using System.IO;
+ using System.Reflection;
+@@ -12,6 +13,8 @@ namespace Lively.Helpers
+         public async static Task<StartupTaskState> TrySetStartup(bool isStartWithWindow)
+         {
+             var result = StartupTaskState.Disabled;
++            if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("LIVELY_DATA_DIR")))
++                return result;
+             try
+             {
+                 if (PackageUtil.IsRunningAsPackaged)
+diff --git a/src/Lively/Lively/Views/WindowMsg/RawInputMsgWindow.xaml.cs b/src/Lively/Lively/Views/WindowMsg/RawInputMsgWindow.xaml.cs
+index 00e978d..2202916 100644
+--- a/src/Lively/Lively/Views/WindowMsg/RawInputMsgWindow.xaml.cs
++++ b/src/Lively/Lively/Views/WindowMsg/RawInputMsgWindow.xaml.cs
+@@ -1,4 +1,5 @@
+-﻿using Linearstar.Windows.RawInput;
++// 采集 Windows 原始鼠标与键盘输入，包含中键按下、松开及同时发生的移动。
++using Linearstar.Windows.RawInput;
+ using Lively.Common.Helpers.Pinvoke;
+ using Lively.Models.Enums;
+ using System;
+@@ -18,6 +19,7 @@ namespace Lively.Views.WindowMsg
+         public event EventHandler<MouseRawArgs> MouseMoveRaw;
+         public event EventHandler<MouseClickRawArgs> MouseDownRaw;
+         public event EventHandler<MouseClickRawArgs> MouseUpRaw;
++        public event EventHandler<MouseWheelRawArgs> MouseWheelRaw;
+         public event EventHandler<KeyboardClickRawArgs> KeyboardClickRaw;
+ 
+         public RawInputMsgWindow()
+@@ -93,63 +95,15 @@ namespace Lively.Views.WindowMsg
+                             break;
+                         }
+ 
+-                        switch (mouse.Mouse.Buttons)
+-                        {
+-                            case Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.LeftButtonDown:
+-                                {
+-                                    MouseDownRaw?.Invoke(this, new MouseClickRawArgs(P.X, P.Y, RawInputMouseBtn.left));
+-                                }
+-                                break;
+-                            case Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.LeftButtonUp:
+-                                {
+-                                    MouseUpRaw?.Invoke(this, new MouseClickRawArgs(P.X, P.Y, RawInputMouseBtn.left));
+-                                }
+-                                break;
+-                            case Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.RightButtonDown:
+-                                {
+-                                    MouseDownRaw?.Invoke(this, new MouseClickRawArgs(P.X, P.Y, RawInputMouseBtn.right));
+-                                }
+-                                break;
+-                            case Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.RightButtonUp:
+-                                {
+-                                    MouseUpRaw?.Invoke(this, new MouseClickRawArgs(P.X, P.Y, RawInputMouseBtn.right));
+-                                }
+-                                break;
+-                            case Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.None:
+-                                {
+-                                    MouseMoveRaw?.Invoke(this, new MouseRawArgs(P.X, P.Y));
+-                                }
+-                                break;
+-                            case Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.MouseWheel:
+-                                {
+-                                    //Disabled, not tested yet.
+-                                    /*
+-                                    https://github.com/ivarboms/game-engine/blob/master/Input/RawInput.cpp
+-                                    Mouse wheel deltas are represented as multiples of 120.
+-                                    MSDN: The delta was set to 120 to allow Microsoft or other vendors to build
+-                                    finer-resolution wheels (a freely-rotating wheel with no notches) to send more
+-                                    messages per rotation, but with a smaller value in each message.
+-                                    Because of this, the value is converted to a float in case a mouse's wheel
+-                                    reports a value other than 120, in which case dividing by 120 would produce
+-                                    a very incorrect value.
+-                                    More info: http://social.msdn.microsoft.com/forums/en-US/gametechnologiesgeneral/thread/1deb5f7e-95ee-40ac-84db-58d636f601c7/
+-                                    */
+-
+-                                    /*
+-                                    // One wheel notch is represented as this delta (WHEEL_DELTA).
+-                                    const float oneNotch = 120;
+-
+-                                    // Mouse wheel delta in multiples of WHEEL_DELTA (120).
+-                                    float mouseWheelDelta = mouse.Mouse.RawButtons;
+-
+-                                    // Convert each notch from [-120, 120] to [-1, 1].
+-                                    mouseWheelDelta = mouseWheelDelta / oneNotch;
+-
+-                                    MouseScrollSimulate(mouseWheelDelta);
+-                                    */
+-                                }
+-                                break;
+-                        }
++                        ForwardMiddleMouseButtons(mouse.Mouse.Buttons, P.X, P.Y);
++                        ForwardPrimaryMouseButtons(mouse.Mouse.Buttons, P.X, P.Y);
++                        ForwardMouseWheel(mouse.Mouse.Buttons, unchecked((short)mouse.Mouse.ButtonData), P.X, P.Y);
++
++                        if (mouse.Mouse.Buttons == Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.None)
++                            MouseMoveRaw?.Invoke(this, new MouseRawArgs(P.X, P.Y));
++                        if (mouse.Mouse.Buttons != Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.None
++                            && (mouse.Mouse.LastX != 0 || mouse.Mouse.LastY != 0))
++                            MouseMoveRaw?.Invoke(this, new MouseRawArgs(P.X, P.Y));
+                         break;
+                     case RawInputKeyboardData keyboard:
+                         {
+@@ -164,12 +118,43 @@ namespace Lively.Views.WindowMsg
+             }
+             return IntPtr.Zero;
+         }
++
++        private void ForwardPrimaryMouseButtons(Linearstar.Windows.RawInput.Native.RawMouseButtonFlags buttons, int x, int y)
++        {
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.LeftButtonDown) != 0)
++                MouseDownRaw?.Invoke(this, new MouseClickRawArgs(x, y, RawInputMouseBtn.left));
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.LeftButtonUp) != 0)
++                MouseUpRaw?.Invoke(this, new MouseClickRawArgs(x, y, RawInputMouseBtn.left));
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.RightButtonDown) != 0)
++                MouseDownRaw?.Invoke(this, new MouseClickRawArgs(x, y, RawInputMouseBtn.right));
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.RightButtonUp) != 0)
++                MouseUpRaw?.Invoke(this, new MouseClickRawArgs(x, y, RawInputMouseBtn.right));
++        }
++
++        private void ForwardMouseWheel(Linearstar.Windows.RawInput.Native.RawMouseButtonFlags buttons, short delta, int x, int y)
++        {
++            if (delta == 0) return;
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.MouseWheel) != 0)
++                MouseWheelRaw?.Invoke(this, new MouseWheelRawArgs(x, y, delta, false));
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.MouseHorizontalWheel) != 0)
++                MouseWheelRaw?.Invoke(this, new MouseWheelRawArgs(x, y, delta, true));
++        }
++
++        private void ForwardMiddleMouseButtons(Linearstar.Windows.RawInput.Native.RawMouseButtonFlags buttons, int x, int y)
++        {
++            // Raw Input 按键是位标志，中键可能与其他按键或滚轮同时出现。
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.MiddleButtonDown) != 0)
++                MouseDownRaw?.Invoke(this, new MouseClickRawArgs(x, y, RawInputMouseBtn.middle));
++            if ((buttons & Linearstar.Windows.RawInput.Native.RawMouseButtonFlags.MiddleButtonUp) != 0)
++                MouseUpRaw?.Invoke(this, new MouseClickRawArgs(x, y, RawInputMouseBtn.middle));
++        }
+     }
+ 
+     public enum RawInputMouseBtn
+     {
+         left,
+-        right
++        right,
++        middle
+     }
+ 
+     public class MouseRawArgs : EventArgs
+@@ -192,6 +177,17 @@ namespace Lively.Views.WindowMsg
+         }
+     }
+ 
++    public class MouseWheelRawArgs : MouseRawArgs
++    {
++        public short Delta { get; }
++        public bool Horizontal { get; }
++        public MouseWheelRawArgs(int x, int y, short delta, bool horizontal) : base(x, y)
++        {
++            Delta = delta;
++            Horizontal = horizontal;
++        }
++    }
++
+     public class KeyboardClickRawArgs : EventArgs
+     {
+         /// <summary>

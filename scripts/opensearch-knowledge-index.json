@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "index": {
+      "number_of_shards": 1,
+      "number_of_replicas": 0,
+      "knn": true
+    },
+    "analysis": {
+      "char_filter": {
+        "name_joiners": {
+          "type": "pattern_replace",
+          "pattern": "[\\s.．·•・\\-‐‑–—_]+",
+          "replacement": ""
+        }
+      },
+      "normalizer": {
+        "name_key": {
+          "type": "custom",
+          "char_filter": ["name_joiners"],
+          "filter": ["lowercase", "asciifolding"]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "userId": { "type": "keyword" },
+      "docType": { "type": "keyword" },
+      "sourcePath": { "type": "keyword" },
+      "fileName": { "type": "keyword" },
+      "entryOrdinal": { "type": "integer" },
+      "title": {
+        "type": "text",
+        "analyzer": "cjk",
+        "fields": {
+          "raw": { "type": "keyword" },
+          "normalized": { "type": "keyword", "normalizer": "name_key" }
+        }
+      },
+      "fullPath": {
+        "type": "text",
+        "analyzer": "cjk",
+        "fields": { "raw": { "type": "keyword" } }
+      },
+      "pathSegments": { "type": "keyword" },
+      "body": { "type": "text", "analyzer": "cjk" },
+      "fileContent": { "type": "text", "analyzer": "cjk" },
+      "semanticText": { "type": "text", "analyzer": "cjk" },
+      "embedding": {
+        "type": "knn_vector",
+        "dimension": 384,
+        "method": {
+          "name": "hnsw",
+          "engine": "lucene",
+          "space_type": "cosinesimil"
+        }
+      }
+    }
+  }
+}

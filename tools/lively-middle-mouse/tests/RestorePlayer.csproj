@@ -1,0 +1,29 @@
+<!-- 按原 .NET Framework 运行方式构建 WebView2 播放器，保留原 DPI 和布局行为。 -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AssemblyName>Lively.Player.WebView2</AssemblyName>
+    <RootNamespace>Lively.Player.WebView2</RootNamespace>
+    <LangVersion>8.0</LangVersion>
+    <ApplicationManifest>../source/src/Lively/Lively.Player.WebView2/app.manifest</ApplicationManifest>
+    <ApplicationIcon>../source/src/Lively/Lively.Player.WebView2/appicon.ico</ApplicationIcon>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+    <BaseIntermediateOutputPath>obj/restore-player/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../source/src/Lively/Lively.Player.WebView2/**/*.cs" Exclude="../source/src/Lively/Lively.Player.WebView2/obj/**;../source/src/Lively/Lively.Player.WebView2/bin/**" />
+    <EmbeddedResource Include="../source/src/Lively/Lively.Player.WebView2/Form1.resx" LogicalName="Lively.Player.WebView2.Form1.resources" />
+    <EmbeddedResource Include="../source/src/Lively/Lively.Player.WebView2/DesktopKeyboardBridge.js" LogicalName="Lively.Player.WebView2.DesktopKeyboardBridge.js" />
+    <EmbeddedResource Include="../source/src/Lively/Lively.Player.WebView2/Properties/Resources.resx" LogicalName="Lively.Player.WebView2.Properties.Resources.resources" />
+    <None Include="../source/src/Lively/Lively.Player.WebView2/App.config" Link="App.config" />
+    <ProjectReference Include="../source/src/Lively/Lively.Common.Services/Lively.Common.Services.csproj" />
+    <ProjectReference Include="../source/src/Lively/Lively.Common/Lively.Common.csproj" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" />
+    <PackageReference Include="CommandLineParser" Version="2.9.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3595.46" />
+  </ItemGroup>
+</Project>

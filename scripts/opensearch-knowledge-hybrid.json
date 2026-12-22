@@ -1,0 +1,14 @@
+{
+  "description": "知识条目关键词与语义检索结果融合",
+  "phase_results_processors": [
+    {
+      "normalization-processor": {
+        "normalization": { "technique": "min_max" },
+        "combination": {
+          "technique": "arithmetic_mean",
+          "parameters": { "weights": [0.75, 0.25] }
+        }
+      }
+    }
+  ]
+}

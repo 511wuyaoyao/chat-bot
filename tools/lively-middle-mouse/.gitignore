@@ -1,0 +1,9 @@
+source/
+.sdk/
+.nuget/
+.dotnet-home/
+dotnet-sdk.zip
+build/
+runtime/
+tests/bin/
+tests/obj/

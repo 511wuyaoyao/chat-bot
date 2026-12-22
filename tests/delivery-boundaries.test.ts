@@ -1,0 +1,67 @@
+/** 隔离目录与虚拟时钟验证交付调度、窗口换日及没有定期扫描。 */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import test from "node:test";
+
+test("一个定时器按写入重排，按开始、截止、结束和午夜批量唤醒", async t => {
+  const cwd = process.cwd();
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "delivery-boundaries-"));
+  process.chdir(root);
+  t.after(() => {
+    process.chdir(cwd);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  const { config } = await import("../src/config/output");
+  const { createTask } = await import("../src/tools/schedule_tools/task/output");
+  const { createEvent } = await import("../src/tools/schedule_tools/event/output");
+  const { createMarker } = await import("../src/tools/schedule_tools/marker/output");
+  const { listPendingDeliveries, changeDeliverySchedule } = await import("../src/tools/schedule_tools/output");
+  const { startDeliveryScanner } = await import("../src/scheduler/output");
+  const user = "boundary";
+  config.qq.users = [{ id: user } as typeof config.qq.users[number]];
+  t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: new Date("2026-12-14T22:59:37").getTime() });
+  const intervals = t.mock.method(globalThis, "setInterval");
+  const timers = t.mock.method(globalThis, "setTimeout");
+  const fired: string[] = [];
+  const stop = startDeliveryScanner(msg => fired.push(msg.raw_message));
+  t.after(stop);
+  const rule = (startAt: string) => ({ startAt, endAt: startAt });
+  const task = (startAt: string) => createTask(user, { title: startAt, timeRules: [rule(startAt)] });
+  const daily = task("2026-12-14");
+  const a = task("2026-12-14 23:01");
+  const b = task("2026-12-14 23:01");
+  const move = task("2026-12-14 23:00");
+  const event = createEvent(user, { title: "训练", proactiveChat: true,
+    timeRules: [{ ...rule("2026-12-14 23:00"), durationMinutes: 10 }] });
+  createMarker(user, { title: "标记", proactiveChat: true, timeRules: [rule("2026-12-14 23:03")] });
+  const item = (owner: { id: string }) => listPendingDeliveries(user).find(d => d.ownerId === owner.id)!;
+  await Promise.resolve();
+  assert.equal(timers.mock.calls.at(-1)?.arguments[1], 23000);
+  assert.equal(changeDeliverySchedule(user, item(move).id, "postpone", "2026-12-14 23:15"), "ok");
+  await Promise.resolve();
+  t.mock.timers.tick(22999);
+  assert.equal(fired.length, 0);
+  t.mock.timers.tick(1);
+  assert.equal(fired.length, 1);
+  assert.equal(item(event).status, "未提交");
+  assert.equal(item(move).status, "未提交");
+  t.mock.timers.tick(60000);
+  assert.equal(item(a).status, "已提交");
+  assert.equal(item(b).status, "已提交");
+  t.mock.timers.tick(120000);
+  assert.equal(fired.length, 2);
+  t.mock.timers.tick(420000);
+  assert.equal(item(event).status, "已提交");
+  t.mock.timers.tick(300000);
+  assert.equal(item(move).status, "已提交");
+  assert.equal(item(daily).status, "未提交");
+  const count = timers.mock.callCount();
+  t.mock.timers.tick(45 * 60000 - 1);
+  assert.equal(timers.mock.callCount(), count);
+  t.mock.timers.tick(1);
+  assert.equal(item(daily).status, "已提交");
+  assert.equal(intervals.mock.callCount(), 0);
+  assert.equal(fired.length, 2);
+});

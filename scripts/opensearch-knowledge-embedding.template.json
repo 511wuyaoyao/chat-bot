@@ -1,0 +1,13 @@
+{
+  "description": "为知识条目的标题、路径与正文组合文本生成本机多语言向量",
+  "processors": [
+    {
+      "text_embedding": {
+        "model_id": "__MODEL_ID__",
+        "field_map": {
+          "semanticText": "embedding"
+        }
+      }
+    }
+  ]
+}
