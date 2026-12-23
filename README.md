@@ -1,8 +1,8 @@
-# Chat Bot · QQ 个人 AI 管家
+# QQ 个人 AI 管家 · 日程提醒、桌面日历与个人知识库
 
-在 QQ 里用一句话安排会议、截止任务和提醒，在桌面周历核对时间，再从个人知识库找回讨论结论。
+这是一个支持 NapCat（OneBot 11）和 QQ 官方机器人的自托管 AI 助手。用一句话安排会议、待办事项和定时提醒，在桌面周历核对时间，再从 Markdown 个人知识库找回讨论结论。
 
-Self-hosted AI assistant for QQ with a weekly calendar, reminders and a Markdown knowledge base.
+**Chat Bot** is a self-hosted QQ bot and personal AI assistant for natural-language scheduling, recurring reminders, task management and Markdown knowledge retrieval. It runs on Node.js with a React calendar and connects through NapCat or the official QQ Bot API.
 
 **[安装与接入](docs/setup.md)** · [操作演示](#从一次评审开始) · [使用示例](docs/guide.md) · [架构图](docs/architecture.md) · [Releases](https://github.com/511wuyaoyao/chat-bot/releases) · [文档中心](docs/README.md)
 
@@ -19,6 +19,14 @@ Self-hosted AI assistant for QQ with a weekly calendar, reminders and a Markdown
 ![10 秒操作演示，打开方案评审详情，隐藏日程查看任务，再恢复周历](docs/media/review.gif)
 
 动图只演示周历操作。实际接入 QQ 后，模型会根据上下文选择工具，请核对日程和提醒是否都已写入。评审结束后，还可以说「实际三点二十才开始，把讨论结论记到项目笔记」。
+
+## 如何用 QQ 机器人管理日程和笔记？
+
+| 你可以这样问 | 怎样核对结果 |
+| --- | --- |
+| 每周一早上九点提醒我开周会，这周改到十点 | 查看[周期提醒](docs/calendar.md)，核对本周和下周的时间 |
+| 上次评审决定保留哪个镜头？给我笔记原文 | 查看[知识库与长期记忆](docs/data.md)，按路径读回 Markdown 原文 |
+| 能把周历放在 Windows 桌面上吗？ | 先启用本地管理页，再配置[桌面常驻显示](docs/integrations.md) |
 
 ## 功能与实现
 

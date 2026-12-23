@@ -1,0 +1,19 @@
+# QQ 个人 AI 管家 (511wuyaoyao/chat-bot)
+
+> Self-hosted QQ bot for natural-language calendar scheduling, recurring reminders, task deadlines and Markdown knowledge retrieval. Supports NapCat (OneBot 11) and the official QQ Bot API. TypeScript, Node.js 24 and React. Documentation is in Chinese.
+
+## Project
+
+- [QQ 机器人与桌面日历演示](https://511wuyaoyao.github.io/chat-bot/): Product overview and example workflow with fictional data.
+- [Source code](https://github.com/511wuyaoyao/chat-bot): Repository and README.
+- [Releases](https://github.com/511wuyaoyao/chat-bot/releases): Source downloads. Requires QQ access and model credentials.
+
+## Documentation
+
+- [安装与接入 / NapCat and QQ Bot setup](https://511wuyaoyao.github.io/chat-bot/setup.md)
+- [对话示例 / Example requests](https://511wuyaoyao.github.io/chat-bot/guide.md)
+- [日程管理 / Calendar and reminder semantics](https://511wuyaoyao.github.io/chat-bot/calendar.md)
+- [知识库与记忆 / Notes and memory](https://511wuyaoyao.github.io/chat-bot/data.md)
+- [多 Agent 架构 / Agent architecture](https://511wuyaoyao.github.io/chat-bot/architecture.md)
+- [隐私与维护 / Local storage and external services](https://511wuyaoyao.github.io/chat-bot/operations.md)
+- [桌面日历 / Windows desktop integration](https://511wuyaoyao.github.io/chat-bot/integrations.md)

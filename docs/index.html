@@ -1,0 +1,51 @@
+<!doctype html>
+<!-- 项目介绍和安装索引，正文无需脚本即可读取。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QQ 个人 AI 管家 | NapCat QQ 机器人、日程提醒与 Markdown 知识库</title>
+<meta name="description" content="用 QQ 聊天管理日程、周期提醒和待办，在桌面周历核对计划，从 Markdown 笔记找回决定。支持 NapCat OneBot 11 或 QQ 官方机器人，提供自托管安装指南和真实界面演示。">
+<link rel="canonical" href="https://511wuyaoyao.github.io/chat-bot/">
+<meta property="og:title" content="QQ 个人 AI 管家 · 从一句话到一周的安排">
+<meta property="og:image" content="https://511wuyaoyao.github.io/chat-bot/media/calendar.png">
+<meta property="og:url" content="https://511wuyaoyao.github.io/chat-bot/">
+<meta property="og:type" content="website">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "QQ 个人 AI 管家",
+  "alternateName": "Chat Bot",
+  "codeRepository": "https://github.com/511wuyaoyao/chat-bot",
+  "url": "https://511wuyaoyao.github.io/chat-bot/",
+  "programmingLanguage": "TypeScript",
+  "runtimePlatform": "Node.js",
+  "description": "Self-hosted QQ bot for calendar scheduling, recurring reminders, task deadlines and Markdown knowledge retrieval.",
+  "image": "https://511wuyaoyao.github.io/chat-bot/media/calendar.png"
+}
+</script>
+<style>
+*{box-sizing:border-box}body{background:#101113;color:#f3f4f7;font:17px/1.75 system-ui,"Microsoft YaHei",sans-serif;margin:0}main{max-width:1080px;margin:auto;padding:32px 5% 60px}nav,footer{display:flex;flex-wrap:wrap;gap:24px;font-size:15px}nav{border-bottom:1px solid #34383e;padding-bottom:18px}nav b{margin-right:auto}a{color:#a7ccff;text-underline-offset:5px}h1{font-size:clamp(32px,6vw,62px);margin:48px 0 8px;line-height:1.24}h2{font-size:26px;margin:40px 0 10px}p,li{max-width:48em;color:#c7ccd4}figure{margin:30px 0}img{display:block;width:100%;height:auto;border:1px solid #41454d;border-radius:14px}figcaption{font-size:14px;color:#aeb6c2;margin-top:8px}footer{margin-top:38px;border-top:1px solid #34383e;padding-top:20px}strong{color:#eef3fc}li{margin:10px 0}
+</style>
+</head>
+<body><main>
+<nav><b>511wuyaoyao / chat-bot</b><a href="https://github.com/511wuyaoyao/chat-bot">GitHub</a><a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/setup.md">安装指南</a><a href="https://github.com/511wuyaoyao/chat-bot/releases">版本下载</a></nav>
+<h1>QQ 个人 AI 管家</h1>
+<p>一个可自托管的 QQ 机器人。用自然语言安排会议和待办，在桌面日历核对时间，再从 Markdown 个人知识库找回上次讨论的结论。</p>
+<p lang="en">A self-hosted QQ bot and personal AI assistant for calendar scheduling, task deadlines, recurring reminders and Markdown notes. Built with TypeScript, Node.js and React. Connect via NapCat (OneBot 11) or the official QQ Bot API.</p>
+<figure><a href="media/review.gif"><img src="media/calendar.png" width="1440" height="810" alt="QQ 个人 AI 管家的周历，展示周三交稿截止线、周四评审时段和近七天统计"></a><figcaption>v0.1.0 管理页，使用虚构日程。<a href="media/review.gif">查看 10 秒操作演示</a></figcaption></figure>
+<h2>怎么用 QQ 做日程提醒？</h2>
+<p>试着发一句「周三晚上八点前交样稿，周四下午三点到四点评审，提前半小时提醒」。打开周历，分别核对周三 20:00 的任务截止线、周四 15:00–16:00 的会议和 14:30 的提醒。模型会按上下文选择工具，重要安排请确认写入结果。</p>
+<p>每周例会只改一次时，说明具体日期和新的时间，再核对下周的安排。<a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/calendar.md">查看日程和周期规则</a></p>
+<h2>能找回上次评审的决定吗？</h2>
+<p>把「第二版保留长镜头」写进项目笔记，下次直接问「上次评审决定保留哪个镜头？请给我文件路径和原文」。项目将聊天话题、长期记忆和 Markdown 资料分开管理。<a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/data.md">了解知识库检索</a></p>
+<h2>怎样部署到自己的电脑？</h2>
+<ol>
+<li>准备 Node.js 24、模型凭据和 QQ 接入端，<a href="https://github.com/511wuyaoyao/chat-bot/releases/latest">下载源码</a>并在根目录运行 <code>npm ci</code>。</li>
+<li>按<a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/setup.md">安装指南</a>配置测试账号。NapCat 需要 OneBot 11 HTTP 和反向 WebSocket，QQ 官方机器人使用独立的应用凭据。</li>
+<li>运行 <code>npm run dev</code>，启用管理页后在本机打开 <code>http://127.0.0.1:3457/frontend</code>。Windows 用户可选配<a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/integrations.md">桌面常驻显示</a>。</li>
+</ol>
+<p><strong>数据边界</strong>　业务文件按用户保存在本机。QQ 消息、模型上下文和外部查询可能离开设备。<a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/operations.md">隐私与维护</a></p>
+<footer><a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/guide.md">使用示例</a><a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/architecture.md">多 Agent 架构</a><a href="https://github.com/511wuyaoyao/chat-bot/issues">反馈问题</a><a href="llms.txt">Markdown 索引</a></footer>
+</main></body></html>
