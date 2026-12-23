@@ -4,7 +4,7 @@
 
 **Chat Bot** is a self-hosted QQ bot and personal AI assistant for natural-language scheduling, recurring reminders, task management and Markdown knowledge retrieval. It runs on Node.js with a React calendar and connects through NapCat or the official QQ Bot API.
 
-**[安装与接入](docs/setup.md)** · [操作演示](#从一次评审开始) · [使用示例](docs/guide.md) · [架构图](docs/architecture.md) · [Releases](https://github.com/511wuyaoyao/chat-bot/releases) · [文档中心](docs/README.md)
+**[安装与接入](docs/setup.md)** · [项目主页](https://511wuyaoyao.github.io/chat-bot/) · [操作演示](#从一次评审开始) · [使用示例](docs/guide.md) · [架构图](docs/architecture.md) · [Releases](https://github.com/511wuyaoyao/chat-bot/releases) · [文档中心](docs/README.md) · [Agent 文档索引](https://511wuyaoyao.github.io/chat-bot/llms.txt)
 
 ![桌面周历，按周查看日程、任务截止时间和睡眠记录，右侧展示近七天统计](docs/media/calendar.png)
 
