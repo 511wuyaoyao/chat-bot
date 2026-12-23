@@ -1,6 +1,8 @@
 # QQ 个人 AI 管家 (511wuyaoyao/chat-bot)
 
-> Self-hosted QQ bot for natural-language calendar scheduling, recurring reminders, task deadlines and Markdown knowledge retrieval. Supports NapCat (OneBot 11) and the official QQ Bot API. TypeScript, Node.js 24 and React. Documentation is in Chinese.
+> Chat Bot is an independent, self-hosted QQ assistant. It shares the goal of OpenAI’s dot — learning what matters to you and following up between conversations. Our focus is daily life: comparing plans with actual activity and deciding when to interrupt.
+
+Features include recurring reminders, separate planned and actual times, optional Windows activity and Xiaomi health records, and Markdown knowledge retrieval. Supports NapCat (OneBot 11) and the official QQ Bot API. TypeScript, Node.js 24 and React. Documentation is in Chinese.
 
 ## Project
 

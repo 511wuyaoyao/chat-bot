@@ -1,14 +1,28 @@
-# QQ 个人 AI 管家 · 日程提醒、桌面日历与个人知识库
+# QQ 个人 AI 管家 · 记住计划，也看见实际的一天
 
-这是一个支持 NapCat（OneBot 11）和 QQ 官方机器人的自托管 AI 助手。用一句话安排会议、待办事项和定时提醒，在桌面周历核对时间，再从 Markdown 个人知识库找回讨论结论。
+我们和 [OpenAI 的 dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) 有一个共同目标：让个人 AI 助手记住你在意的事，在两次对话之间继续跟进，需要时主动找你。
 
-**Chat Bot** is a self-hosted QQ bot and personal AI assistant for natural-language scheduling, recurring reminders, task management and Markdown knowledge retrieval. It runs on Node.js with a React calendar and connects through NapCat or the official QQ Bot API.
+**我们更关心计划和真实生活之间的差距。** 你原定三点开会，三点二十才开始。日历该保留哪个时间？两个都保留。下次回顾这一周，你既能看到当时的安排，也能查到实际发生了什么。
+
+Chat Bot is an independent, self-hosted QQ assistant. It shares the goal of OpenAI’s dot — learning what matters to you and following up between conversations. Our focus is daily life: comparing plans with actual activity and deciding when to interrupt.
 
 **[安装与接入](docs/setup.md)** · [项目主页](https://511wuyaoyao.github.io/chat-bot/) · [操作演示](#从一次评审开始) · [使用示例](docs/guide.md) · [架构图](docs/architecture.md) · [Releases](https://github.com/511wuyaoyao/chat-bot/releases) · [文档中心](docs/README.md) · [Agent 文档索引](https://511wuyaoyao.github.io/chat-bot/llms.txt)
 
 ![桌面周历，按周查看日程、任务截止时间和睡眠记录，右侧展示近七天统计](docs/media/calendar.png)
 
 *截图和动图均来自 v0.1.0 管理页，使用虚构数据。*
+
+## 我们希望助手读懂你的一天
+
+dot 可以用自己的云端电脑和你连接的应用，持续推进交给它的工作。这个独立项目从你的日常时间线出发，重点解决三个问题。
+
+| 日常问题 | 这个助手如何处理 |
+| --- | --- |
+| **这周到底做了什么？** | [周历](docs/calendar.md) 区分原计划、实际时间和完成状态。周期任务这次没做，可以如实记下，下一次照常保留。 |
+| **哪些事情不用再手动记？** | 按需[接入 Windows 前台活动和小米运动健康](docs/integrations.md)，记录软件使用时段、睡眠和运动。即使 Blender 在前台运行了三小时，也不能据此判定样稿已经交付。 |
+| **现在值得打扰我吗？** | 连续修改日历时，系统先合并操作。后台[触发主对话](docs/architecture.md)后，助手可以主动发一条 QQ 消息，也可以保持安静。到点提醒由独立流程扫描。 |
+
+服务由你自己部署，通过 NapCat（OneBot 11）或 QQ 官方机器人接入。计划和记录可以在桌面周历核对，讨论结论可以回到 [Markdown 知识库](docs/data.md)查看原文。业务文件保存在本机，QQ 消息和模型请求仍会经过外部服务。
 
 ## 从一次评审开始
 

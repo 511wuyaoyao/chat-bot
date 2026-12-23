@@ -5,9 +5,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>QQ 个人 AI 管家 | NapCat QQ 机器人、日程提醒与 Markdown 知识库</title>
-<meta name="description" content="用 QQ 聊天管理日程、周期提醒和待办，在桌面周历核对计划，从 Markdown 笔记找回决定。支持 NapCat OneBot 11 或 QQ 官方机器人，提供自托管安装指南和真实界面演示。">
+<meta name="description" content="自托管的主动式 QQ 个人 AI 助手。用桌面周历对照计划与实际活动，可接入 Windows 前台记录和小米运动健康，通过 QQ 跟进日程与任务。">
 <link rel="canonical" href="https://511wuyaoyao.github.io/chat-bot/">
-<meta property="og:title" content="QQ 个人 AI 管家 · 从一句话到一周的安排">
+<meta property="og:title" content="QQ 个人 AI 管家 · 记住计划，也看见实际的一天">
 <meta property="og:image" content="https://511wuyaoyao.github.io/chat-bot/media/calendar.png">
 <meta property="og:url" content="https://511wuyaoyao.github.io/chat-bot/">
 <meta property="og:type" content="website">
@@ -21,7 +21,7 @@
   "url": "https://511wuyaoyao.github.io/chat-bot/",
   "programmingLanguage": "TypeScript",
   "runtimePlatform": "Node.js",
-  "description": "Self-hosted QQ bot for calendar scheduling, recurring reminders, task deadlines and Markdown knowledge retrieval.",
+  "description": "Self-hosted proactive QQ assistant for comparing calendar plans with actual activity, following up on tasks and retrieving Markdown notes.",
   "image": "https://511wuyaoyao.github.io/chat-bot/media/calendar.png"
 }
 </script>
@@ -32,8 +32,10 @@
 <body><main>
 <nav><b>511wuyaoyao / chat-bot</b><a href="https://github.com/511wuyaoyao/chat-bot">GitHub</a><a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/setup.md">安装指南</a><a href="https://github.com/511wuyaoyao/chat-bot/releases">版本下载</a></nav>
 <h1>QQ 个人 AI 管家</h1>
-<p>一个可自托管的 QQ 机器人。用自然语言安排会议和待办，在桌面日历核对时间，再从 Markdown 个人知识库找回上次讨论的结论。</p>
-<p lang="en">A self-hosted QQ bot and personal AI assistant for calendar scheduling, task deadlines, recurring reminders and Markdown notes. Built with TypeScript, Node.js and React. Connect via NapCat (OneBot 11) or the official QQ Bot API.</p>
+<p>我们和 <a href="https://help.openai.com/en/articles/20001530-getting-started-with-your-dot">OpenAI 的 dot</a> 有一个共同目标：让个人 AI 助手记住你在意的事，在两次对话之间继续跟进，需要时主动找你。</p>
+<p><strong>我们更关心计划和真实生活之间的差距。</strong> 原定三点的评审，三点二十才开始。周历保留原计划，也记录实际时间。接入 Windows 前台活动和小米运动健康后，你还能对照当天的软件使用、睡眠和运动记录。</p>
+<p>连续调整日历时，助手会等你改完再一起看。它可以主动发来 QQ 消息，也可以保持安静。<a href="https://github.com/511wuyaoyao/chat-bot/blob/main/docs/architecture.md">了解主动对话如何工作</a></p>
+<p lang="en">Chat Bot is an independent, self-hosted QQ assistant. It shares the goal of OpenAI’s dot — learning what matters to you and following up between conversations. Our focus is daily life: comparing plans with actual activity and deciding when to interrupt. Connect via NapCat (OneBot 11) or the official QQ Bot API.</p>
 <figure><a href="media/review.gif"><img src="media/calendar.png" width="1440" height="810" alt="QQ 个人 AI 管家的周历，展示周三交稿截止线、周四评审时段和近七天统计"></a><figcaption>v0.1.0 管理页，使用虚构日程。<a href="media/review.gif">查看 10 秒操作演示</a></figcaption></figure>
 <h2>怎么用 QQ 做日程提醒？</h2>
 <p>试着发一句「周三晚上八点前交样稿，周四下午三点到四点评审，提前半小时提醒」。打开周历，分别核对周三 20:00 的任务截止线、周四 15:00–16:00 的会议和 14:30 的提醒。模型会按上下文选择工具，重要安排请确认写入结果。</p>
