@@ -1,16 +1,26 @@
 # Chat Bot · QQ 个人 AI 管家
 
-在 QQ 里交代一件事，在日历上看它如何推进，在知识库里找回当时的决定。
+在 QQ 里用一句话安排会议、截止任务和提醒，在桌面周历核对时间，再从个人知识库找回讨论结论。
 
-这个项目把 QQ 对话、个人资料、日程和生活记录放在同一套服务中。Node.js 进程连接消息平台和模型，按用户保存数据。React 管理页提供周历、统计、设置与调试视图，也可以通过 Windows 桌面组件常驻显示。
+Self-hosted AI assistant for QQ with a weekly calendar, reminders and a Markdown knowledge base.
 
-[安装与接入](docs/setup.md) · [使用示例](docs/guide.md) · [架构图](docs/architecture.md) · [文档中心](docs/README.md)
+**[安装与接入](docs/setup.md)** · [操作演示](#从一次评审开始) · [使用示例](docs/guide.md) · [架构图](docs/architecture.md) · [Releases](https://github.com/511wuyaoyao/chat-bot/releases) · [文档中心](docs/README.md)
+
+![桌面周历，按周查看日程、任务截止时间和睡眠记录，右侧展示近七天统计](docs/media/calendar.png)
+
+*截图和动图均来自 v0.1.0 管理页，使用虚构数据。*
 
 ## 从一次评审开始
 
 > 周四下午三点到四点做方案评审，提前半小时提醒。周三晚上八点前把样稿发出去。
 
-这句话里有一个占用时间的会议、一个有截止时间的任务，以及一个提醒。可以在日历里分别核对它们。评审结束后，还可以继续说「实际三点二十才开始，把讨论结论记到项目笔记」。前者用于校准实际时间，后者作为可检索的资料保留。模型选择的工具取决于上下文，关键安排请核对写入结果。
+点开周四的「方案评审」，核对 15:00–16:00 的会议时间。取消勾选左侧「日程」，就能单独看清周三 20:00 的「发送样稿」截止线。
+
+![10 秒操作演示，打开方案评审详情，隐藏日程查看任务，再恢复周历](docs/media/review.gif)
+
+动图只演示周历操作。实际接入 QQ 后，模型会根据上下文选择工具，请核对日程和提醒是否都已写入。评审结束后，还可以说「实际三点二十才开始，把讨论结论记到项目笔记」。
+
+## 功能与实现
 
 | 入口 | 适合做什么 | 关键实现 |
 | --- | --- | --- |
@@ -28,3 +38,9 @@
 核心服务使用 TypeScript、Express、WebSocket 和 OpenAI SDK。前端使用 React 和 Vite。OpenSearch、Windows 桌面壁纸、健康同步等需要另行准备，基本对话不依赖这些扩展。
 
 **隐私边界**　业务文件保存在本机。发给模型的上下文、调用外部服务的查询和 QQ 消息会离开本机。首次体验请用测试身份，避免上传个人资料。参见[隐私与维护](docs/operations.md)。
+
+## Releases
+
+**[v0.1.0 · 首个公开预览版](https://github.com/511wuyaoyao/chat-bot/releases/tag/v0.1.0)** 支持 NapCat 和 QQ 官方机器人接入，包含多 Agent 对话、Markdown 知识库、日历与提醒。此版本以源码发布，需要自行配置模型和 QQ 接入端。
+
+[下载 v0.1.0 源码 ZIP](https://github.com/511wuyaoyao/chat-bot/archive/refs/tags/v0.1.0.zip) · [查看全部版本](https://github.com/511wuyaoyao/chat-bot/releases) · [反馈问题](https://github.com/511wuyaoyao/chat-bot/issues)
